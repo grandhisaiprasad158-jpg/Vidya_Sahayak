@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile used for eligibility matching and auto-filling scholarship forms.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "category": { "type": "string", "enum": ["General", "OBC", "SC", "ST", "EWS", "Minority"] },
+        "educationLevel": { "type": "string", "enum": ["Class 11-12", "Diploma", "UG", "PG"] },
+        "courseName": { "type": "string", "maxLength": 120 },
+        "courseYear": { "type": "string", "maxLength": 40 },
+        "percentage": { "type": "number" },
+        "annualIncome": { "type": "number" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "hostelResident": { "type": "boolean" },
+        "disability": { "type": "boolean" },
+        "institutionName": { "type": "string", "maxLength": 160 },
+        "aadhaarLast4": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{0,4}$" },
+        "bankAccountLast4": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{0,4}$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "preferredLanguage": { "type": "string", "enum": ["te-IN", "hi-IN", "ta-IN", "kn-IN", "mr-IN", "bn-IN", "en-IN"] },
+        "alertsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fullName", "state", "category", "educationLevel", "percentage", "annualIncome", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "ScholarshipApplication": {
+      "title": "ScholarshipApplication",
+      "description": "Auto-filled scholarship application draft or submitted tracking reference owned by a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scholarshipId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scholarshipTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "submitted"] },
+        "referenceNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["General", "OBC", "SC", "ST", "EWS", "Minority"] },
+        "annualIncome": { "type": "number" },
+        "percentage": { "type": "number" },
+        "educationLevel": { "type": "string", "enum": ["Class 11-12", "Diploma", "UG", "PG"] },
+        "courseName": { "type": "string", "maxLength": 120 },
+        "institutionName": { "type": "string", "maxLength": 160 },
+        "bankAccountLast4": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{0,4}$" },
+        "aadhaarLast4": { "type": "string", "maxLength": 4, "pattern": "^[0-9]{0,4}$" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "scholarshipId", "scholarshipTitle", "state", "amount", "status", "referenceNumber", "applicantName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile documents strictly readable and writable by the verified account owner."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ScholarshipApplication" },
+      "description": "Student-owned scholarship application drafts and terminal-locked submitted references."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Vidya Sahayak AI",
+  "description": "Multilingual Indian state scholarship discovery, eligibility calculator, application portal guides, auto-filled forms, alerts, and Sarvam AI voice stage in 7 Indian languages.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

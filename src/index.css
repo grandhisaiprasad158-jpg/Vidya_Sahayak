@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-emerald-royal: #0e3b2e;
+  --color-emerald-deep: #09281f;
+  --color-emerald-mid: #165241;
+  --color-emerald-soft: #e6efe9;
+  --color-parchment: #f8f4ec;
+  --color-parchment-deep: #efe8da;
+  --color-parchment-line: #ddd2be;
+  --color-gold-royal: #a87e24;
+  --color-gold-bright: #d8b25c;
+  --color-gold-tint: #f5ebd2;
+  --color-ink: #1b231e;
+  --color-ink-muted: #505b53;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-parchment);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.script-indic {
+  font-family: "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
+}
+
+/* Subtle architectural jali hairline motif used sparingly for parchment dividers */
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, rgba(168, 126, 36, 0.45), transparent);
+  height: 1px;
+}
+
+.royal-focus:focus-visible {
+  outline: 2px solid var(--color-gold-royal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

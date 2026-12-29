@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLast4(val) {
+      return val is string && val.size() <= 4 && val.matches('^[0-9]{0,4}$');
+    }
+
+    function isValidCategory(val) {
+      return val in ['General', 'OBC', 'SC', 'ST', 'EWS', 'Minority'];
+    }
+
+    function isValidEduLevel(val) {
+      return val in ['Class 11-12', 'Diploma', 'UG', 'PG'];
+    }
+
+    function isValidGender(val) {
+      return val in ['Male', 'Female', 'Other'];
+    }
+
+    function isValidLang(val) {
+      return val in ['te-IN', 'hi-IN', 'ta-IN', 'kn-IN', 'mr-IN', 'bn-IN', 'en-IN'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.state is string && data.state.size() >= 1 && data.state.size() <= 60
+        && isValidCategory(data.category)
+        && isValidEduLevel(data.educationLevel)
+        && (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 120))
+        && (!('courseYear' in data) || (data.courseYear is string && data.courseYear.size() <= 40))
+        && data.percentage is number && data.percentage >= 0 && data.percentage <= 100
+        && data.annualIncome is number && data.annualIncome >= 0 && data.annualIncome <= 10000000
+        && (!('gender' in data) || isValidGender(data.gender))
+        && (!('hostelResident' in data) || data.hostelResident is bool)
+        && (!('disability' in data) || data.disability is bool)
+        && (!('institutionName' in data) || (data.institutionName is string && data.institutionName.size() <= 160))
+        && (!('aadhaarLast4' in data) || isValidLast4(data.aadhaarLast4))
+        && (!('bankAccountLast4' in data) || isValidLast4(data.bankAccountLast4))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && isValidLang(data.preferredLanguage)
+        && (!('alertsEnabled' in data) || data.alertsEnabled is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.scholarshipId is string && data.scholarshipId.size() >= 1 && data.scholarshipId.size() <= 64
+        && data.scholarshipId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.scholarshipTitle is string && data.scholarshipTitle.size() >= 1 && data.scholarshipTitle.size() <= 180
+        && data.state is string && data.state.size() >= 1 && data.state.size() <= 60
+        && data.amount is number && data.amount >= 0 && data.amount <= 1000000
+        && data.status in ['draft', 'submitted']
+        && data.referenceNumber is string && data.referenceNumber.size() >= 1 && data.referenceNumber.size() <= 64
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && (!('category' in data) || isValidCategory(data.category))
+        && (!('annualIncome' in data) || (data.annualIncome is number && data.annualIncome >= 0 && data.annualIncome <= 10000000))
+        && (!('percentage' in data) || (data.percentage is number && data.percentage >= 0 && data.percentage <= 100))
+        && (!('educationLevel' in data) || isValidEduLevel(data.educationLevel))
+        && (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 120))
+        && (!('institutionName' in data) || (data.institutionName is string && data.institutionName.size() <= 160))
+        && (!('bankAccountLast4' in data) || isValidLast4(data.bankAccountLast4))
+        && (!('aadhaarLast4' in data) || isValidLast4(data.aadhaarLast4))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('submittedAt' in data) || data.submittedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private student profile — strictly owner-only read/write (PII isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['ownerId', 'fullName', 'state', 'category', 'educationLevel', 'percentage', 'annualIncome', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'fullName', 'state', 'category', 'educationLevel', 'courseName', 'courseYear', 'percentage', 'annualIncome', 'gender', 'hostelResident', 'disability', 'institutionName', 'aadhaarLast4', 'bankAccountLast4', 'email', 'preferredLanguage', 'alertsEnabled', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ownerId', 'fullName', 'state', 'category', 'educationLevel', 'courseName', 'courseYear', 'percentage', 'annualIncome', 'gender', 'hostelResident', 'disability', 'institutionName', 'aadhaarLast4', 'bankAccountLast4', 'email', 'preferredLanguage', 'alertsEnabled', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Student-owned scholarship applications (Master Gate: path userId == auth.uid)
+      match /applications/{applicationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(applicationId) && request.auth.uid == userId;
+
+        allow list: if isSignedIn()
+          && request.auth.uid == userId
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(applicationId)
+          && request.auth.uid == userId
+          && isValidApplication(incoming())
+          && incoming().keys().hasAll(['ownerId', 'scholarshipId', 'scholarshipTitle', 'state', 'amount', 'status', 'referenceNumber', 'applicantName', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'scholarshipId', 'scholarshipTitle', 'state', 'amount', 'status', 'referenceNumber', 'applicantName', 'category', 'annualIncome', 'percentage', 'educationLevel', 'courseName', 'institutionName', 'bankAccountLast4', 'aadhaarLast4', 'notes', 'createdAt', 'updatedAt', 'submittedAt'])
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (incoming().status != 'submitted' || incoming().submittedAt == request.time);
+
+        // Terminal state lock: once submitted, an application cannot be altered
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(applicationId)
+          && request.auth.uid == userId
+          && isValidApplication(incoming())
+          && existing().status == 'draft'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (incoming().status != 'submitted' || incoming().submittedAt == request.time)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ownerId', 'scholarshipId', 'scholarshipTitle', 'state', 'amount', 'status', 'referenceNumber', 'applicantName', 'category', 'annualIncome', 'percentage', 'educationLevel', 'courseName', 'institutionName', 'bankAccountLast4', 'aadhaarLast4', 'notes', 'updatedAt', 'submittedAt']);
+
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(applicationId)
+          && request.auth.uid == userId
+          && existing().status == 'draft';
+      }
+    }
+  }
+}
